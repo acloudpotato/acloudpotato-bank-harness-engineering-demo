@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acloudpotato Bank · Support Console</title>
+  <link rel="stylesheet" href="/legacy/styles.css">
+  <style>
+    html, body { overflow: hidden; height: 100%; }
+  </style>
+</head>
+<body>
+
+<div class="support-shell">
+
+  <!-- ═══ TOP NAV ═══ -->
+  <nav class="gp-nav">
+    <a href="/legacy/index" class="gp-nav-brand">
+      <span class="brand-mark"></span> Acloudpotato Bank
+      <span class="badge badge-secondary" style="font-size:.62rem;margin-left:4px;">Support console</span>
+    </a>
+    <div class="nav-spacer"></div>
+    <!-- Ref toggle button -->
+    <button id="ref-toggle-btn" onclick="toggleRefDrawer()" class="ref-toggle" title="Toggle reference panel" aria-label="Toggle reference panel">
+      ☰
+    </button>
+    <div style="display:flex;align-items:center;gap:.5rem;font-size:.78rem;color:var(--text-secondary);">
+      <span class="pulse-dot"></span>
+      Sarah · #021
+    </div>
+  </nav>
+
+  <!-- ═══ MAIN BODY ═══ -->
+  <div class="support-body">
+
+    <!-- ─── LEFT: Queue Rail ─── -->
+    <div class="queue-rail">
+      <div class="queue-rail-header">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="queue-rail-title">Ticket queue</span>
+      </div>
+      <div id="queue-list" class="queue-list">
+        <!-- Injected by JS -->
+      </div>
+      <div class="queue-foot">
+        <span class="pulse-dot" style="width:6px;height:6px;"></span>
+        <span class="queue-foot-label">SARAH (SPECIALIST #021)</span>
+      </div>
+    </div>
+
+    <!-- ─── CENTER: Workspace ─── -->
+    <div class="workspace">
+
+      <!-- Alert strip -->
+      <div id="alert-strip" class="alert-strip">
+        <div class="alert-strip-msg">
+          <span class="pulse-dot pulse-dot-amber" style="width:7px;height:7px;"></span>
+          <span id="alert-text">Customer requires intervention</span>
+        </div>
+        <button onclick="resolveCurrentTicket()" class="btn btn-sm" style="background:#fff;border:1px solid #fde899;color:var(--accent-green);font-weight:600;white-space:nowrap;">
+          Mark resolved ✓
+        </button>
+      </div>
+
+      <!-- Workspace header -->
+      <div class="workspace-header">
+        <div class="workspace-identity">
+          <img id="ws-avatar" class="avatar avatar-md"
+            src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=120" alt="">
+          <div>
+            <div class="workspace-name" id="ws-name">No active conversation</div>
+            <div class="workspace-sub" id="ws-sub">Select a ticket from the queue to begin.</div>
+          </div>
+        </div>
+        <div class="workspace-actions">
+          <button id="btn-clear" onclick="clearCurrentThread()" class="btn btn-danger btn-sm" style="display:none;">Clear history</button>
+        </div>
+      </div>
+
+      <!-- Chat area -->
+      <div id="chat-area" class="chat-area">
+        <div class="empty-state">
+          <span class="empty-icon">📥</span>
+          <div class="empty-title">Awaiting assignment</div>
+          <p class="empty-body">Select a customer from the queue to mount the live support channel.</p>
+        </div>
+      </div>
+
+      <!-- Reply bar -->
+      <div class="reply-bar">
+        <input id="reply-input" type="text" class="form-input"
+          placeholder="Bot is active. Waiting for escalation…"
+          onkeypress="handleKeyPress(event)" disabled
+          aria-label="Reply as Sarah">
+        <button id="reply-btn" onclick="sendAgentMessage()" class="btn btn-primary btn-sm" disabled style="white-space:nowrap;">
+          Send reply
+        </button>
+      </div>
+    </div>
+
+    <!-- ─── RIGHT: Reference Drawer ─── -->
+    <div id="ref-drawer" class="ref-drawer">
+      <div class="ref-drawer-header">
+        <span class="ref-drawer-title">Reference hub</span>
+        <button onclick="toggleRefDrawer()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:1.1rem;line-height:1;" aria-label="Close reference panel">×</button>
+      </div>
+
+      <div class="ref-tabs">
+        <button id="tab-faq" class="ref-tab active" onclick="switchTab('faq')">Policy FAQ</button>
+        <button id="tab-db"  class="ref-tab"        onclick="switchTab('db')">Account audit</button>
+      </div>
+
+      <div class="ref-content">
+        <!-- FAQ panel -->
+        <div id="panel-faq" class="tab-panel active">
+          <input id="faq-search" type="text" class="form-input"
+            placeholder="Search policies…" oninput="runFAQSearch()"
+            style="margin-bottom:.85rem;" aria-label="Search FAQ">
+          <div id="faq-results"></div>
+        </div>
+
+        <!-- DB panel -->
+        <div id="panel-db" class="tab-panel">
+          <label for="db-select" style="font-size:.72rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:.35rem;">Select account</label>
+          <select id="db-select" class="form-input" onchange="runDBQuery()"
+            style="border-radius:var(--radius);margin-bottom:.85rem;cursor:pointer;appearance:auto;border-radius:8px;">
+          </select>
+          <div id="db-result"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end support-body -->
+</div><!-- end support-shell -->
+
+<!-- Dev switcher -->
+<div class="dev-switcher">
+  <span class="dev-label">DEV</span>
+  <button class="ds-btn" onclick="location.href='/legacy/index'">Hub</button>
+  <button class="ds-btn" onclick="location.href='/legacy/customer'">Customer</button>
+  <button class="ds-btn ds-active" onclick="location.href='/legacy/support'">Support</button>
+</div>
+
+<script src="/legacy/app.js"></script>
+<script>
+  let activeCustomer = null;
+  let refOpen        = true; /* reference drawer state */
+
+  /* ── Reference drawer toggle ── */
+  function toggleRefDrawer() {
+    refOpen = !refOpen;
+    document.getElementById('ref-drawer').classList.toggle('collapsed', !refOpen);
+    document.getElementById('ref-toggle-btn').classList.toggle('active', refOpen);
+  }
+
+  /* ── Queue ── */
+  function loadTicketQueue() {
+    const users   = AppDB.getUsers();
+    const tickets = AppDB.getTickets();
+    const list    = document.getElementById('queue-list');
+    const saved   = list.scrollTop;
+    list.innerHTML = '';
+
+    let firstEscalated = null;
+
+    Object.values(users).forEach(user => {
+      const status   = tickets[user.username] || 'IDLE';
+      const isActive = activeCustomer && activeCustomer.username === user.username;
+      if (status === 'PENDING_HUMAN' && !firstEscalated) firstEscalated = user.username;
+
+      const item = document.createElement('div');
+      item.className = `queue-item ${isActive ? 'active' : ''}`;
+      item.onclick   = () => selectCustomer(user.username);
+
+      const dotCls   = status === 'PENDING_HUMAN' ? 'escalated' : '';
+      const badgeCls = status === 'PENDING_HUMAN' ? 'badge-warning'
+                     : status === 'RESOLVED'       ? 'badge-success' : 'badge-secondary';
+      const badgeTxt = status === 'PENDING_HUMAN' ? 'Escalated'
+                     : status === 'RESOLVED'       ? 'Resolved' : 'Idle';
+
+      item.innerHTML = `
+        <div class="queue-status-dot ${dotCls}"></div>
+        <img class="avatar avatar-sm" src="${user.avatar}" alt="${user.fullName}">
+        <div class="queue-item-info">
+          <div class="queue-item-name">${user.fullName}</div>
+          <span class="badge ${badgeCls}" style="font-size:.58rem;padding:.1rem .4rem;margin-top:.2rem;">${badgeTxt}</span>
+        </div>
+      `;
+      list.appendChild(item);
+    });
+
+    list.scrollTop = saved;
+    if (!activeCustomer && firstEscalated) selectCustomer(firstEscalated);
+  }
+
+  /* ── Select customer ── */
+  function selectCustomer(username) {
+    activeCustomer = AppDB.getUser(username);
+    if (!activeCustomer) return;
+
+    loadTicketQueue();
+
+    document.getElementById('ws-avatar').src            = activeCustomer.avatar;
+    document.getElementById('ws-name').textContent      = activeCustomer.fullName;
+    document.getElementById('ws-sub').textContent       = `Account ${activeCustomer.accountNumber}`;
+    document.getElementById('btn-clear').style.display  = 'block';
+
+    /* sync DB dropdown */
+    document.getElementById('db-select').value = username;
+    runDBQuery();
+
+    loadChatThread();
+  }
+
+  /* ── Load chat thread ── */
+  function loadChatThread() {
+    if (!activeCustomer) return;
+
+    const area      = document.getElementById('chat-area');
+    const scrollMax = area.scrollHeight - area.clientHeight;
+    const atBottom  = area.scrollTop >= scrollMax - 10 || scrollMax === 0;
+
+    const messages = AppDB.getChatMessages().filter(m => m.username === activeCustomer.username);
+
+    /* DOM diff */
+    const bubbles = area.querySelectorAll('.chat-bubble');
+    let same = bubbles.length === messages.length;
+    if (same) {
+      for (let i = 0; i < messages.length; i++) {
+        if (bubbles[i].textContent !== messages[i].text || !bubbles[i].classList.contains(`chat-bubble-${messages[i].sender}`)) { same = false; break; }
+      }
+    }
+
+    if (!same) {
+      area.innerHTML = '';
+      if (messages.length === 0) {
+        area.innerHTML = `<div class="empty-state"><p class="empty-body" style="color:var(--text-muted);">No messages in this thread yet.</p></div>`;
+      } else {
+        messages.forEach(msg => {
+          const el = document.createElement('div');
+          el.className   = `chat-bubble chat-bubble-${msg.sender}`;
+          el.textContent = msg.text;
+          area.appendChild(el);
+        });
+      }
+      if (atBottom) area.scrollTop = area.scrollHeight;
+    }
+
+    /* alert strip + reply bar state */
+    const status   = AppDB.getTicketStatus(activeCustomer.username);
+    const strip    = document.getElementById('alert-strip');
+    const input    = document.getElementById('reply-input');
+    const sendBtn  = document.getElementById('reply-btn');
+
+    if (status === 'PENDING_HUMAN') {
+      strip.classList.add('visible');
+      document.getElementById('alert-text').textContent = `${activeCustomer.fullName} has escalated to human support.`;
+      strip.querySelector('button').style.display = 'inline-flex';
+      input.disabled   = false; input.placeholder = 'Type a reply as Sarah…';
+      sendBtn.disabled = false;
+    } else if (status === 'RESOLVED') {
+      strip.classList.add('visible');
+      document.getElementById('alert-text').textContent = `Ticket resolved. Waiting for ${activeCustomer.fullName}'s feedback.`;
+      strip.querySelector('button').style.display = 'none';
+      input.disabled   = true;  input.placeholder = 'Ticket resolved. Waiting for feedback…';
+      sendBtn.disabled = true;
+    } else {
+      strip.classList.remove('visible');
+      input.disabled   = true;  input.placeholder = 'Bot is active. Waiting for escalation…';
+      sendBtn.disabled = true;
+    }
+  }
+
+  /* ── Send agent reply ── */
+  function sendAgentMessage() {
+    const input = document.getElementById('reply-input');
+    const text  = input.value.trim();
+    if (!text || !activeCustomer) return;
+    AppDB.sendChatMessage('agent', activeCustomer.username, text);
+    input.value = '';
+    loadChatThread();
+    setTimeout(() => { const a = document.getElementById('chat-area'); if (a) a.scrollTop = a.scrollHeight; }, 50);
+  }
+
+  function handleKeyPress(e) { if (e.key === 'Enter') sendAgentMessage(); }
+
+  /* ── Resolve ── */
+  function resolveCurrentTicket() {
+    if (!activeCustomer) return;
+    AppDB.setTicketStatus(activeCustomer.username, 'RESOLVED');
+    loadTicketQueue(); loadChatThread();
+  }
+
+  /* ── Clear ── */
+  function clearCurrentThread() {
+    if (!activeCustomer) return;
+    if (confirm(`Clear all messages for ${activeCustomer.fullName}?`)) {
+      AppDB.clearChat(activeCustomer.username);
+      loadChatThread();
+    }
+  }
+
+  /* ── Tab switch ── */
+  function switchTab(id) {
+    ['faq','db'].forEach(t => {
+      document.getElementById(`tab-${t}`).classList.toggle('active', t === id);
+      document.getElementById(`panel-${t}`).classList.toggle('active', t === id);
+    });
+  }
+
+  /* ── FAQ search ── */
+  function runFAQSearch() {
+    const q       = document.getElementById('faq-search').value;
+    const results = AppDB.searchFAQ(q);
+    const el      = document.getElementById('faq-results');
+    el.innerHTML  = '';
+
+    if (!results.length) {
+      el.innerHTML = `<div style="text-align:center;color:var(--text-muted);font-size:.78rem;padding:1.5rem 0;">No matching policies.</div>`;
+      return;
+    }
+
+    results.forEach((item, i) => {
+      const div = document.createElement('div');
+      div.className = 'faq-item';
+      div.innerHTML = `
+        <div class="faq-title">${item.topic}</div>
+        <p class="faq-body" id="faq-t-${i}">${item.content}</p>
+        <button onclick="copyFAQ('faq-t-${i}', this)" class="btn btn-secondary btn-sm" style="width:100%;font-size:.7rem;justify-content:center;">Copy policy text</button>
+      `;
+      el.appendChild(div);
+    });
+  }
+
+  function copyFAQ(elId, btn) {
+    navigator.clipboard.writeText(document.getElementById(elId).textContent).then(() => {
+      const orig = btn.innerHTML;
+      btn.innerHTML = 'Copied ✓'; btn.style.color = 'var(--accent-green)';
+      setTimeout(() => { btn.innerHTML = orig; btn.style.color = ''; }, 1500);
+    });
+  }
+
+  /* ── DB dropdown ── */
+  function populateDBDropdown() {
+    const select = document.getElementById('db-select');
+    select.innerHTML = '';
+    Object.values(AppDB.getUsers()).forEach(user => {
+      const o = document.createElement('option');
+      o.value = user.username;
+      o.textContent = `${user.fullName} (${user.username})`;
+      select.appendChild(o);
+    });
+  }
+
+  /* ── DB query ── */
+  function runDBQuery() {
+    const username = document.getElementById('db-select').value;
+    const user     = AppDB.getUser(username);
+    const el       = document.getElementById('db-result');
+    if (!user) { el.innerHTML = `<div style="color:var(--text-muted);font-size:.78rem;text-align:center;padding:1rem;">Select an account.</div>`; return; }
+
+    const total = user.balances.savings + user.balances.checking;
+    let riskCls = 'badge-success', riskLbl = 'Low risk', credit = 780;
+    if (username === 'alice') { credit = 715; }
+    else if (username === 'bob') { riskCls = 'badge-warning'; riskLbl = 'Medium risk'; credit = 645; }
+    else if (username === 'charlie') { credit = 825; }
+
+    const fb    = JSON.parse(localStorage.getItem('acloudpotato_feedback') || '{}');
+    const fbVal = fb[username];
+    let fbRow   = '';
+    if (fbVal) {
+      fbRow = `<div class="audit-row"><span class="audit-label">Last feedback</span><span class="badge ${fbVal==='thumbs_up'?'badge-success':'badge-danger'}" style="font-size:.6rem;">${fbVal==='thumbs_up'?'👍 Helpful':'👎 Unhelpful'}</span></div>`;
+    } else {
+      fbRow = `<div class="audit-row"><span class="audit-label">Last feedback</span><span style="color:var(--text-muted);font-size:.75rem;">None</span></div>`;
+    }
+
+    el.innerHTML = `
+      <div class="audit-card animate-fade-in">
+        <div class="audit-head">
+          <img class="avatar avatar-sm" src="${user.avatar}" alt="">
+          <div>
+            <div style="font-size:.85rem;font-weight:700;color:var(--text-primary);">${user.fullName}</div>
+            <span class="badge ${riskCls}" style="font-size:.6rem;margin-top:.15rem;">${riskLbl}</span>
+          </div>
+        </div>
+        <div class="audit-row"><span class="audit-label">Account</span><code style="font-size:.72rem;">${user.accountNumber}</code></div>
+        <div class="audit-row"><span class="audit-label">Checking</span><span class="audit-val">$${user.balances.checking.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+        <div class="audit-row"><span class="audit-label">Savings</span><span class="audit-val">$${user.balances.savings.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+        <div class="audit-row"><span class="audit-label">Total liquid</span><span class="audit-val" style="color:var(--accent-green);">$${total.toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+        <div class="audit-row"><span class="audit-label">Credit rating</span><span class="audit-val" style="color:var(--accent-blue);">${credit} / 850</span></div>
+        ${fbRow}
+      </div>
+    `;
+  }
+
+  /* ── Cross-tab sync ── */
+  window.addEventListener('storage', e => {
+    if (['acloudpotato_chat_database','acloudpotato_tickets','acloudpotato_users_db'].includes(e.key)) {
+      loadTicketQueue(); loadChatThread(); runDBQuery();
+    }
+  });
+  window.addEventListener('storage_local_update', () => { loadTicketQueue(); loadChatThread(); runDBQuery(); });
+
+  /* ── Boot ── */
+  populateDBDropdown();
+  loadTicketQueue();
+  runFAQSearch();
+  setInterval(() => { loadTicketQueue(); loadChatThread(); }, 800);
+</script>
+</body>
+</html>

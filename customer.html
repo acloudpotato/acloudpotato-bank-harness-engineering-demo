@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acloudpotato Bank · Customer Portal</title>
+  <link rel="stylesheet" href="/legacy/styles.css">
+</head>
+<body>
+
+<!-- ═══════════ LOGIN STATE ═══════════ -->
+<div id="state-login" class="login-page">
+  <nav class="gp-nav">
+    <a href="/legacy/index" class="gp-nav-brand">
+      <span class="brand-mark"></span> Acloudpotato Bank
+    </a>
+  </nav>
+  <div class="login-main">
+    <div class="login-card">
+      <div class="login-logo-ring">🏦</div>
+      <h2 style="font-size:1.55rem;font-weight:600;margin-bottom:.35rem;">Sign in</h2>
+      <p style="font-size:.875rem;color:var(--text-secondary);margin-bottom:1.5rem;">Select an account to continue.</p>
+      <div id="user-login-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ PORTAL STATE ═══════════ -->
+<div id="state-portal" class="portal-page" style="display:none;">
+
+  <!-- Nav -->
+  <nav class="gp-nav">
+    <a href="/legacy/index" class="gp-nav-brand">
+      <span class="brand-mark"></span> Acloudpotato Bank
+    </a>
+    <div class="nav-spacer"></div>
+    <!-- Support button -->
+    <button id="btn-open-chat" onclick="openChat()" class="btn btn-secondary btn-sm" style="position:relative;display:none;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Help &amp; support
+      <span id="chat-notif-dot" class="notif-dot"></span>
+    </button>
+    <!-- User info -->
+    <div id="nav-user" style="display:none;align-items:center;gap:.75rem;display:none;">
+      <div style="text-align:right;">
+        <div id="nav-name" style="font-size:.875rem;font-weight:600;color:var(--text-primary);"></div>
+        <div id="nav-acct" style="font-size:.7rem;color:var(--text-muted);font-family:var(--font-mono);"></div>
+      </div>
+      <img id="nav-avatar" class="avatar avatar-sm" src="" alt="">
+      <button onclick="logout()" class="btn btn-ghost btn-sm" style="color:var(--text-secondary);">Sign out</button>
+    </div>
+  </nav>
+
+  <!-- Body -->
+  <div class="portal-body animate-fade-in">
+
+    <!-- Welcome -->
+    <div style="margin-bottom:1.75rem;">
+      <h2 id="welcome-heading" style="font-size:1.6rem;font-weight:500;margin-bottom:.2rem;"></h2>
+      <p id="welcome-sub" style="font-size:.82rem;color:var(--text-muted);margin:0;"></p>
+    </div>
+
+    <!-- Balances -->
+    <div class="balance-grid">
+      <div class="balance-card">
+        <div class="balance-card-accent bc-blue"></div>
+        <div class="balance-type">Checking account</div>
+        <div class="balance-amount" id="bal-checking">—</div>
+        <div class="balance-meta">RTN 021000021 · Debit</div>
+      </div>
+      <div class="balance-card">
+        <div class="balance-card-accent bc-teal"></div>
+        <div class="balance-type">Savings account</div>
+        <div class="balance-amount" id="bal-savings">—</div>
+        <div class="balance-meta">Interest-bearing · APY</div>
+      </div>
+    </div>
+
+    <!-- Transactions -->
+    <div class="section-card">
+      <div class="section-card-header">
+        <div>
+          <div class="section-title">Recent transactions</div>
+          <div class="section-sub">Last 4 posted items</div>
+        </div>
+        <span class="pulse-dot"></span>
+      </div>
+      <table class="tx-table">
+        <thead>
+          <tr style="border-bottom:1px solid var(--border-color);">
+            <th class="tx-cell" style="color:var(--text-muted);font-size:.68rem;font-weight:600;letter-spacing:.5px;text-transform:uppercase;padding:.8rem 1.5rem;">Date</th>
+            <th class="tx-cell" style="color:var(--text-muted);font-size:.68rem;font-weight:600;letter-spacing:.5px;text-transform:uppercase;">Description</th>
+            <th class="tx-cell" style="color:var(--text-muted);font-size:.68rem;font-weight:600;letter-spacing:.5px;text-transform:uppercase;text-align:right;">Amount</th>
+          </tr>
+        </thead>
+        <tbody id="tx-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Help nudge card (when no chat is open) -->
+    <div id="help-nudge" class="section-card" style="display:none;margin-top:1.1rem;">
+      <div style="padding:1.4rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;">
+        <div>
+          <div class="section-title" style="margin-bottom:.25rem;">Need help with your account?</div>
+          <p style="font-size:.82rem;margin:0;">Our support team is ready. Chat now or ask the virtual assistant.</p>
+        </div>
+        <button onclick="openChat()" class="btn btn-primary btn-sm" style="white-space:nowrap;flex-shrink:0;">
+          Chat with support
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════ CHAT SIDE PANEL ═══════════ -->
+<div id="chat-panel" class="chat-panel">
+  <div class="chat-panel-header">
+    <div class="chat-panel-identity">
+      <div class="avatar-initials" style="width:34px;height:34px;font-size:.85rem;">🤖</div>
+      <div>
+        <div class="chat-agent-name">Acloudpotato Helper</div>
+        <span id="support-tier" class="badge badge-success" style="font-size:.6rem;padding:.1rem .45rem;margin-top:.1rem;display:inline-flex;">BOT ACTIVE</span>
+      </div>
+    </div>
+    <button onclick="closeChat()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:1.3rem;line-height:1;padding:.2rem;border-radius:4px;" aria-label="Close chat">×</button>
+  </div>
+
+  <div id="chat-thread" class="chat-messages"></div>
+
+  <div id="chat-input-bar" class="chat-input-bar">
+    <input id="chat-input" type="text" class="form-input" placeholder='Type "balance", "profile", or "help"…' onkeypress="handleKeyPress(event)" aria-label="Chat message">
+    <button onclick="sendUserMessage()" class="btn btn-primary btn-sm">Send</button>
+  </div>
+
+  <div id="chat-feedback-bar" class="chat-feedback-bar" style="display:none;">
+    <p>Was the support helpful?</p>
+    <div class="feedback-row">
+      <button onclick="submitFeedback('thumbs_up')" class="btn btn-secondary btn-sm" style="flex:1;color:var(--accent-green);border-color:rgba(30,142,62,.2);">👍 Yes</button>
+      <button onclick="submitFeedback('thumbs_down')" class="btn btn-secondary btn-sm" style="flex:1;color:var(--accent-red);border-color:rgba(217,48,37,.2);">👎 No</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ DEV SWITCHER ═══════════ -->
+<div class="dev-switcher">
+  <span class="dev-label">DEV</span>
+  <button class="ds-btn" onclick="location.href='/legacy/index'">Hub</button>
+  <button class="ds-btn ds-active" onclick="location.href='/legacy/customer'">Customer</button>
+  <button class="ds-btn" onclick="location.href='/legacy/support'">Support</button>
+</div>
+
+<script src="/legacy/app.js"></script>
+<script>
+  let activeUser = null;
+  let chatOpen   = false;
+
+  function greeting() {
+    const h = new Date().getHours();
+    return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  }
+
+  /* ── Build login list ── */
+  function loadLoginChoices() {
+    const users = AppDB.getUsers();
+    const el    = document.getElementById('user-login-list');
+    el.innerHTML = '';
+    Object.values(users).forEach(user => {
+      const btn = document.createElement('button');
+      btn.className = 'user-row';
+      btn.onclick   = () => login(user.username);
+      btn.innerHTML = `
+        <img class="avatar avatar-md" src="${user.avatar}" alt="${user.fullName}">
+        <div class="user-row-info">
+          <span class="user-row-name">${user.fullName}</span>
+          <span class="user-row-meta">Checking · $${user.balances.checking.toLocaleString()}</span>
+        </div>
+        <span class="user-row-arrow">›</span>
+      `;
+      el.appendChild(btn);
+    });
+  }
+
+  /* ── Login ── */
+  function login(username) {
+    activeUser = AppDB.getUser(username);
+    if (!activeUser) return;
+
+    document.getElementById('state-login').style.display  = 'none';
+    document.getElementById('state-portal').style.display = 'flex';
+
+    /* nav */
+    const navUser = document.getElementById('nav-user');
+    navUser.style.display = 'flex';
+    document.getElementById('nav-avatar').src          = activeUser.avatar;
+    document.getElementById('nav-name').textContent    = activeUser.fullName;
+    document.getElementById('nav-acct').textContent    = activeUser.accountNumber;
+    document.getElementById('btn-open-chat').style.display = 'flex';
+    document.getElementById('help-nudge').style.display    = 'block';
+
+    /* welcome */
+    document.getElementById('welcome-heading').textContent = `${greeting()}, ${activeUser.fullName.split(' ')[0]}.`;
+    document.getElementById('welcome-sub').textContent     = `Account ${activeUser.accountNumber} · Last updated just now`;
+
+    /* balances */
+    document.getElementById('bal-checking').textContent = `$${activeUser.balances.checking.toLocaleString(undefined,{minimumFractionDigits:2})}`;
+    document.getElementById('bal-savings').textContent  = `$${activeUser.balances.savings.toLocaleString(undefined,{minimumFractionDigits:2})}`;
+
+    /* transactions */
+    const tbody = document.getElementById('tx-tbody');
+    tbody.innerHTML = '';
+    activeUser.transactions.forEach(tx => {
+      const dep = tx.type === 'deposit';
+      const tr  = document.createElement('tr');
+      tr.className = 'tx-row';
+      tr.innerHTML = `
+        <td class="tx-cell tx-date">${tx.date}</td>
+        <td class="tx-cell tx-desc">${tx.desc}</td>
+        <td class="tx-cell ${dep ? 'tx-deposit' : 'tx-withdrawal'}">${dep ? '+' : '−'}$${Math.abs(tx.amount).toLocaleString(undefined,{minimumFractionDigits:2})}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    /* seed initial bot message */
+    const existing = AppDB.getChatMessages().filter(m => m.username === activeUser.username);
+    if (existing.length === 0) {
+      AppDB.sendChatMessage('agent', activeUser.username, `Hi ${activeUser.fullName}! I'm your virtual banking assistant. You can ask me for "balance" or "profile". Type "help" to connect with a human agent.`);
+    }
+    loadChatMessages();
+  }
+
+  /* ── Logout ── */
+  function logout() {
+    activeUser = null;
+    chatOpen   = false;
+    document.getElementById('state-portal').style.display = 'none';
+    document.getElementById('state-login').style.display  = 'flex';
+    document.getElementById('chat-panel').classList.remove('open');
+    loadLoginChoices();
+  }
+
+  /* ── Chat panel open/close ── */
+  function openChat() {
+    if (!activeUser) return;
+    chatOpen = true;
+    document.getElementById('chat-panel').classList.add('open');
+    document.getElementById('help-nudge').style.display       = 'none';
+    document.getElementById('chat-notif-dot').style.display   = 'none';
+    scrollChatToBottom();
+  }
+
+  function closeChat() {
+    chatOpen = false;
+    document.getElementById('chat-panel').classList.remove('open');
+    document.getElementById('help-nudge').style.display = 'block';
+  }
+
+  /* ── Load & render messages ── */
+  function loadChatMessages() {
+    if (!activeUser) return;
+    const thread    = document.getElementById('chat-thread');
+    const scrollMax = thread.scrollHeight - thread.clientHeight;
+    const atBottom  = thread.scrollTop >= scrollMax - 10 || scrollMax === 0;
+
+    const messages = AppDB.getChatMessages().filter(m => m.username === activeUser.username);
+
+    /* DOM diff to avoid re-animating */
+    const bubbles = thread.querySelectorAll('.chat-bubble');
+    let same = bubbles.length === messages.length;
+    if (same) {
+      for (let i = 0; i < messages.length; i++) {
+        if (bubbles[i].textContent !== messages[i].text || !bubbles[i].classList.contains(`chat-bubble-${messages[i].sender}`)) { same = false; break; }
+      }
+    }
+
+    if (!same) {
+      thread.innerHTML = '';
+      messages.forEach(msg => {
+        const el = document.createElement('div');
+        el.className  = `chat-bubble chat-bubble-${msg.sender}`;
+        el.textContent = msg.text;
+        thread.appendChild(el);
+      });
+      if (atBottom) scrollChatToBottom();
+      else if (!chatOpen && messages.length > 0) {
+        document.getElementById('chat-notif-dot').style.display = 'block';
+      }
+    }
+
+    /* status badge + footer state */
+    const status       = AppDB.getTicketStatus(activeUser.username);
+    const tier         = document.getElementById('support-tier');
+    const inputBar     = document.getElementById('chat-input-bar');
+    const feedbackBar  = document.getElementById('chat-feedback-bar');
+
+    if (status === 'PENDING_HUMAN') {
+      tier.className   = 'badge badge-warning'; tier.textContent = 'HUMAN AGENT QUEUED';
+      inputBar.style.display   = 'flex';  feedbackBar.style.display = 'none';
+    } else if (status === 'RESOLVED') {
+      tier.className   = 'badge badge-success'; tier.textContent = 'RESOLVED';
+      inputBar.style.display   = 'none';  feedbackBar.style.display = 'block';
+    } else {
+      tier.className   = 'badge badge-success'; tier.textContent = 'BOT ACTIVE';
+      inputBar.style.display   = 'flex';  feedbackBar.style.display = 'none';
+    }
+  }
+
+  function scrollChatToBottom() {
+    const t = document.getElementById('chat-thread');
+    t.scrollTop = t.scrollHeight;
+  }
+
+  /* ── Send message ── */
+  function sendUserMessage() {
+    const input = document.getElementById('chat-input');
+    const text  = input.value.trim();
+    if (!text || !activeUser) return;
+    AppDB.sendChatMessage('customer', activeUser.username, text);
+    input.value = '';
+    setTimeout(scrollChatToBottom, 50);
+    setTimeout(() => processBotResponse(text), 600);
+  }
+
+  function handleKeyPress(e) { if (e.key === 'Enter') sendUserMessage(); }
+
+  /* ── Bot / agent engine ── */
+  async function processBotResponse(customerText) {
+    const status = AppDB.getTicketStatus(activeUser.username);
+    if (status === 'PENDING_HUMAN') return;
+    try {
+      const r = await fetch('http://localhost:8080/api/chat', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ username: activeUser.username, fullName: activeUser.fullName, message: customerText })
+      });
+      if (!r.ok) throw new Error('bad response');
+      const data = await r.json();
+      AppDB.sendChatMessage('agent', activeUser.username, data.reply);
+      if (data.escalate) AppDB.setTicketStatus(activeUser.username, 'PENDING_HUMAN');
+    } catch {
+      runOfflineFallbackBot(customerText);
+    }
+  }
+
+  function runOfflineFallbackBot(text) {
+    const q = text.toLowerCase().trim();
+    if (q === 'balance') {
+      AppDB.sendChatMessage('agent', activeUser.username,
+        `Your balances:\n• Checking: $${activeUser.balances.checking.toLocaleString(undefined,{minimumFractionDigits:2})}\n• Savings: $${activeUser.balances.savings.toLocaleString(undefined,{minimumFractionDigits:2})}`);
+    } else if (q === 'profile') {
+      AppDB.sendChatMessage('agent', activeUser.username,
+        `Account details:\n• Name: ${activeUser.fullName}\n• ID: ${activeUser.username}\n• Account: ${activeUser.accountNumber}`);
+    } else if (q === 'human' || q === 'help') {
+      AppDB.setTicketStatus(activeUser.username, 'PENDING_HUMAN');
+    } else {
+      AppDB.sendChatMessage('agent', activeUser.username,
+        `I didn't catch that. Try "balance", "profile", or "help" to reach a human agent.`);
+    }
+  }
+
+  /* ── Feedback ── */
+  function submitFeedback(rating) {
+    if (!activeUser) return;
+    const fb = JSON.parse(localStorage.getItem('acloudpotato_feedback')) || {};
+    fb[activeUser.username] = rating;
+    localStorage.setItem('acloudpotato_feedback', JSON.stringify(fb));
+    AppDB.sendChatMessage('system', activeUser.username,
+      `Customer submitted ${rating === 'thumbs_up' ? '👍 positive' : '👎 negative'} feedback.`);
+    AppDB.setTicketStatus(activeUser.username, 'IDLE');
+    AppDB.sendChatMessage('agent', activeUser.username,
+      "Thanks for the feedback! Bot is back online. Type \"balance\", \"profile\", or \"help\" anytime.");
+    loadChatMessages();
+  }
+
+  /* ── Cross-tab sync ── */
+  window.addEventListener('storage', e => {
+    if (e.key === 'acloudpotato_chat_database' || e.key === 'acloudpotato_tickets') loadChatMessages();
+  });
+  window.addEventListener('storage_local_update', () => loadChatMessages());
+
+  /* ── Boot ── */
+  loadLoginChoices();
+  setInterval(loadChatMessages, 800);
+</script>
+</body>
+</html>
